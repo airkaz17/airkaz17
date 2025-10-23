@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Airkaz 17 - Tienda de AirPods</title>
+<style>
+  body { font-family:'Arial',sans-serif; margin:0; background:#f5f5f7; color:#333; }
+  header { background:#fff; padding:20px 40px; display:flex; justify-content:space-between; align-items:center; box-shadow:0 2px 10px rgba(0,0,0,0.08); position:sticky; top:0; z-index:100; }
+  header h1 { margin:0; color:#0071e3; }
+  .cart-icon { position:relative; cursor:pointer; font-size:1.5rem; }
+  .cart-icon span { position:absolute; top:-10px; right:-12px; background:#ff3b30; color:#fff; border-radius:50%; padding:2px 7px; font-size:0.8rem; font-weight:bold; }
+
+  .filters { display:flex; justify-content:center; gap:15px; margin:20px 0; }
+  .filters button { padding:8px 15px; border:1px solid #0071e3; background:#fff; color:#0071e3; border-radius:8px; cursor:pointer; transition:all 0.3s; }
+  .filters button:hover, .filters button.active { background:#0071e3; color:#fff; }
+
+  .container { display:flex; flex-wrap:wrap; justify-content:center; padding:20px; gap:25px; }
+  .product { background:#fff; border-radius:15px; width:220px; padding:20px; text-align:center; transition: transform 0.3s, box-shadow 0.3s, opacity 0.5s; box-shadow:0 4px 12px rgba(0,0,0,0.05); opacity:0; transform:translateY(20px); position:relative; }
+  .product.show { opacity:1; transform:translateY(0); transition: transform 0.5s, opacity 0.5s; }
+  .product:hover { transform:translateY(-5px); box-shadow:0 10px 20px rgba(0,0,0,0.12); }
+  .product img { width:100%; border-radius:12px; }
+  .product h3 { margin:12px 0 6px; }
+  .product p { margin:6px 0; font-weight:bold; color:#0071e3; }
+  .product button { margin:5px 0; padding:10px 15px; border:none; border-radius:8px; cursor:pointer; transition:all 0.3s; }
+  .add-cart { background:#0071e3; color:#fff; }
+  .add-cart:hover { background:#005bb5; }
+  .buy-now { background:#34c759; color:#fff; }
+  .buy-now:hover { background:#28a745; }
+
+  .cart { position:fixed; right:0; top:0; width:360px; height:100%; background:#fff; box-shadow:-3px 0 20px rgba(0,0,0,0.25); transform:translateX(100%); transition:transform 0.4s ease; padding:25px; display:flex; flex-direction:column; z-index:200; }
+  .cart.active { transform:translateX(0); }
+  .close-cart { position:absolute; top:15px; right:15px; cursor:pointer; font-size:1.5rem; }
+  .cart h2 { margin-top:0; margin-bottom:20px; text-align:center; }
+  .cart-item { display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; }
+  .quantity-controls { display:flex; align-items:center; gap:5px; }
+  .quantity-controls button { background:#0071e3; color:#fff; padding:3px 7px; border-radius:5px; border:none; cursor:pointer; }
+  .cart-item button.remove { background:#ff3b30; padding:5px 8px; }
+  .cart-total { margin-top:auto; font-weight:bold; font-size:1.2rem; text-align:right; }
+
+  .contact-section { background:#fff; margin:30px auto; padding:25px; border-radius:15px; max-width:800px; box-shadow:0 4px 12px rgba(0,0,0,0.05); text-align:center; }
+  .contact-section h2 { margin-top:0; color:#0071e3; }
+  .contact-section p { font-size:1.1rem; margin:10px 0; }
+  .contact-section a { color:#0071e3; font-weight:bold; text-decoration:none; }
+  .contact-section a:hover { text-decoration:underline; }
+
+  /* Animación flotante */
+  .float-add { position:fixed; z-index:300; pointer-events:none; transition: all 0.7s ease-in-out; }
+  
+  @media (max-width:768px) { .container { gap:15px; } .product { width:45%; } }
+  @media (max-width:480px) { .product { width:90%; } header { flex-direction:column; gap:10px; } .filters { flex-wrap:wrap; } }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Airkaz 17</h1>
+  <div class="cart-icon" onclick="toggleCart()">🛒 <span id="cart-count">0</span></div>
+</header>
+
+<div class="filters">
+  <button class="active" onclick="filterProducts('all')">Todos</button>
+  <button onclick="filterProducts('AirPods 2')">AirPods 2</button>
+  <button onclick="filterProducts('AirPods 3')">AirPods 3</button>
+  <button onclick="filterProducts('AirPods Pro')">AirPods Pro</button>
+  <button onclick="filterProducts('AirPods Max')">AirPods Max</button>
+</div>
+
+<div class="container" id="products"></div>
+
+<div class="contact-section">
+  <h2>Contáctame</h2>
+  <p>¿Tienes dudas o quieres hablar conmigo directamente? Llámame al: <a href="tel:+34123456789">+34 123 456 789</a></p>
+</div>
+
+<div class="contact-section">
+  <h2>Compra en Persona</h2>
+  <p>¡Ven a visitarnos y prueba los AirPods antes de comprar!</p>
+  <p>Dirección: Calle Ejemplo 123, Madrid</p>
+  <p>Horario: Lunes a Viernes 10:00 - 19:00</p>
+</div>
+
+<div class="cart" id="cart">
+  <span class="close-cart" onclick="toggleCart()">✖</span>
+  <h2>Carrito</h2>
+  <div id="cart-items"></div>
+  <div class="cart-total" id="cart-total">Total: $0</div>
+</div>
+
+<script>
+const products = [
+  { id:1,name:"AirPods 2",price:120,image:"https://www.apple.com/v/airpods/h/images/overview/hero_airpods__e7vx6x0zm0q2_large.jpg" },
+  { id:2,name:"AirPods 3",price:160,image:"https://www.apple.com/v/airpods/h/images/overview/hero_airpods__e7vx6x0zm0q2_large.jpg" },
+  { id:3,name:"AirPods Pro",price:220,image:"https://www.apple.com/v/airpods/h/images/overview/hero_airpods_pro__d1xk6p65rj6y_large.jpg" },
+  { id:4,name:"AirPods Max",price:550,image:"https://www.apple.com/v/airpods/h/images/overview/hero_airpods_max__d1xk6p65rj6y_large.jpg" },
+];
+
+let cart = [];
+let filteredProducts = [...products];
+
+function displayProducts(){
+  const container=document.getElementById('products');
+  container.innerHTML='';
+  filteredProducts.forEach((product,index)=>{
+    const div=document.createElement('div');
+    div.className='product';
+    div.innerHTML=`
+      <img src="${product.image}" alt="${product.name}">
+      <h3>${product.name}</h3>
+      <p>$${product.price}</p>
+      <button class="add-cart" onclick="addToCart(${product.id}, event)">Añadir al carrito</button>
+      <button class="buy-now" onclick="buyNow(${product.id})">Comprar ahora</button>
+    `;
+    container.appendChild(div);
+    setTimeout(()=>div.classList.add('show'),index*100);
+  });
+}
+
+function addToCart(id,event){
+  const product=products.find(p=>p.id===id);
+  const cartItem=cart.find(item=>item.id===id);
+  if(cartItem) cartItem.quantity+=1;
+  else cart.push({...product,quantity:1});
+  updateCart();
+  animateAddToCart(event);
+  toggleCart(true);
+}
+
+function animateAddToCart(e){
+  const icon=document.querySelector('.cart-icon');
+  const img=document.createElement('img');
+  img.src=e.target.parentElement.querySelector('img').src;
+  img.className='float-add';
+  img.style.width='50px';
+  img.style.left=e.clientX+'px';
+  img.style.top=e.clientY+'px';
+  document.body.appendChild(img);
+  const rect=icon.getBoundingClientRect();
+  setTimeout(()=>{
+    img.style.left=rect.left+'px';
+    img.style.top=rect.top+'px';
+    img.style.width='20px';
+    img.style.opacity='0';
+  },10);
+  setTimeout(()=>document.body.removeChild(img),700);
+}
+
+function buyNow(id){ alert(`¡Compra simulada! Has comprado: ${products.find(p=>p.id===id).name}`); }
+
+function updateCart(){
+  const cartItems=document.getElementById('cart-items');
+  cartItems.innerHTML='';
+  let total=0,count=0;
+  cart.forEach(item=>{
+    total+=item.price*item.quantity;
+    count+=item.quantity;
+    const div=document.createElement('div');
+    div.className='cart-item';
+    div.innerHTML=`
+      <div>
+        ${item.name} - $${item.price*item.quantity}
+        <div class="quantity-controls">
+          <button onclick="decreaseQuantity(${item.id})">-</button>
+          ${item.quantity}
+          <button onclick="increaseQuantity(${item.id})">+</button>
+        </div>
+      </div>
+      <button class="remove" onclick="removeFromCart(${item.id})">X</button>
+    `;
+    cartItems.appendChild(div);
+  });
+  document.getElementById('cart-total').innerText='Total: $'+total;
+  document.getElementById('cart-count').innerText=count;
+}
+
+function removeFromCart(id){ cart=cart.filter(item=>item.id!==id); updateCart(); }
+function increaseQuantity(id){ const item=cart.find(i=>i.id===id); item.quantity+=1; updateCart(); }
+function decreaseQuantity(id){ const item=cart.find(i=>i.id===id); if(item.quantity>1) item.quantity-=1; else removeFromCart(id); updateCart(); }
+
+function toggleCart(forceOpen=false){ const cartEl=document.getElementById('cart'); if(forceOpen) cartEl.classList.add('active'); else cartEl.classList.toggle('active'); }
+
+function filterProducts(type){
+  document.querySelectorAll('.filters button').forEach(btn=>btn.classList.remove('active'));
+  if(type==='all'){ filteredProducts=[...products]; document.querySelector('.filters button:first-child').classList.add('active'); }
+  else { filteredProducts=products.filter(p=>p.name===type); document.querySelector(`.filters button[onclick="filterProducts('${type}')"]`).classList.add('active'); }
+  displayProducts();
+}
+
+displayProducts();
+</script>
+</body>
+</html>
