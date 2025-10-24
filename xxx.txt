@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="google-site-verification" content="BmgKleXaYFgn1j4gps4CErbjbf6lIOdVpMjvziM6XDc" /><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Airkaz 17 - Tienda de AirPods</title>
 <style>
   body { font-family:'Arial',sans-serif; margin:0; background:#f5f5f7; color:#333; }
@@ -190,3 +190,4 @@ displayProducts();
 </script>
 </body>
 </html>
+
